@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intelligent Document Extractor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+  
+</head>
+<body>
+  <div class="glow-orb-2"></div>
+
+  <div class="app">
+    <!-- Header -->
+    <header>
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div>
+          <div class="logo-text">Intelligent <span>Document</span> Extractor</div>
+        </div>
+      </div>
+      <div class="header-status" onclick="checkHealth()">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Checking Ollama...</span>
+      </div>
+    </header>
+
+    <!-- Stats Row -->
+    <div class="stats-row" style="margin-top: 16px;">
+      <div class="stat-card">
+        <div class="stat-num" id="statTotal">—</div>
+        <div class="stat-label">Total Extracted</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color: var(--receipt);" id="statReceipts">—</div>
+        <div class="stat-label">Receipts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color: var(--invoice);" id="statInvoices">—</div>
+        <div class="stat-label">Invoices</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color: var(--prescription);" id="statRx">—</div>
+        <div class="stat-label">Prescriptions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color: var(--diagnostic);" id="statDiag">—</div>
+        <div class="stat-label">Diagnostics</div>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="main-grid" style="margin-top: 16px;">
+
+      <!-- Left Panel -->
+      <div class="left-panel">
+
+        <!-- Upload Card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Upload Document</span>
+          </div>
+          <div class="card-body" style="display: flex; flex-direction: column; gap: 14px;">
+
+            <!-- Drop Zone -->
+            <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+              <span class="upload-icon" id="uploadIcon">📄</span>
+              <div class="upload-title">Drop document here</div>
+              <div class="upload-sub">or click to browse files</div>
+              <div class="upload-formats">
+                <span class="format-tag">PDF</span>
+                <span class="format-tag">JPG</span>
+                <span class="format-tag">PNG</span>
+                <span class="format-tag">TIFF</span>
+                <span class="format-tag">WEBP</span>
+              </div>
+            </div>
+            <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.bmp,.tiff,.webp" />
+
+            <!-- File preview (hidden initially) -->
+            <div class="file-preview hidden" id="filePreview">
+              <div class="file-preview-icon" id="filePreviewIcon">📄</div>
+              <div>
+                <div class="file-preview-name" id="filePreviewName">—</div>
+                <div class="file-preview-size" id="filePreviewSize">—</div>
+              </div>
+              <button class="file-remove" onclick="clearFile()">✕</button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Document Type Card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Document Type</span>
+            <span style="font-size: 0.7rem; color: var(--text-faint); font-family: 'DM Mono', monospace;">optional override</span>
+          </div>
+          <div class="card-body">
+            <div class="doc-type-grid">
+              <button class="doc-type-btn active" data-type="auto" onclick="selectDocType(this, 'auto')">
+                <span class="doc-type-icon">🤖</span> Auto-Detect
+              </button>
+              <button class="doc-type-btn" data-type="receipt" onclick="selectDocType(this, 'receipt')">
+                <span class="doc-type-icon">🧾</span> Receipt
+              </button>
+              <button class="doc-type-btn" data-type="invoice" onclick="selectDocType(this, 'invoice')">
+                <span class="doc-type-icon">📋</span> Invoice
+              </button>
+              <button class="doc-type-btn" data-type="prescription" onclick="selectDocType(this, 'prescription')">
+                <span class="doc-type-icon">💊</span> Prescription
+              </button>
+              <button class="doc-type-btn" data-type="diagnostic_report" onclick="selectDocType(this, 'diagnostic_report')" style="grid-column: span 2;">
+                <span class="doc-type-icon">🔬</span> Diagnostic Report
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Extract Button -->
+        <button class="btn-extract" id="btnExtract" onclick="startExtraction()" disabled>
+          <span id="btnIcon">⚡</span>
+          <span id="btnText">Extract Document</span>
+        </button>
+
+        <!-- Progress -->
+        <div id="progressWrapper" class="hidden">
+          <div class="progress-bar"><div class="progress-fill indeterminate" id="progressFill"></div></div>
+          <div style="margin-top: 6px; font-size: 0.7rem; color: var(--text-dim); font-family: 'DM Mono', monospace;" id="progressMsg">Initializing OCR engine...</div>
+        </div>
+
+        <!-- Status message -->
+        <div id="statusMsgBox" class="hidden"></div>
+
+        <!-- History Card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Extraction History</span>
+            <button class="btn-sm" onclick="loadResults()">↻ Refresh</button>
+          </div>
+          <div class="card-body" style="padding: 12px;">
+            <div class="results-list" id="resultsList">
+              <div style="text-align:center; color: var(--text-faint); font-size: 0.75rem; padding: 20px;">No extractions yet</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Panel -->
+      <div class="right-panel">
+
+        <!-- Tabs + Toolbar -->
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div class="tabs">
+            <button class="tab active" onclick="switchTab(this, 'json')">JSON Output</button>
+            <button class="tab" onclick="switchTab(this, 'raw')">OCR Preview</button>
+          </div>
+          <div class="json-actions" id="jsonActions">
+            <button class="btn-sm" onclick="copyJson()">⎘ Copy JSON</button>
+            <button class="btn-sm primary" onclick="downloadJson()">↓ Download</button>
+          </div>
+        </div>
+
+        <!-- JSON Container -->
+        <div class="json-container" id="jsonContainer">
+          <!-- Toolbar -->
+          <div class="json-toolbar">
+            <div class="json-toolbar-left">
+              <div class="doc-type-badge badge-general" id="docTypeBadge">NO DOCUMENT</div>
+              <span style="font-size:0.7rem; color:var(--text-faint); font-family:'DM Mono',monospace;" id="jsonMeta"></span>
+            </div>
+          </div>
+
+          <!-- JSON / Placeholder -->
+          <div class="json-viewer" id="jsonViewer">
+            <div class="json-placeholder">
+              <div class="placeholder-icon">⚡</div>
+              <div class="placeholder-title">Ready to Extract</div>
+              <div class="placeholder-sub">Upload a receipt, invoice, prescription, or diagnostic report to get structured JSON output</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script src="script.js"></script>
+
+</body>
+</html>

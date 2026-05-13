@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+.env
+venv/
+mlenv/
+uploads_temp/
+output_json/
+node_modules/
+.DS_Store
